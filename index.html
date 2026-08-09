@@ -1,0 +1,1850 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AcaTime — інтерактивна бібліотека скриптових обмежень</title>
+<style>
+:root{--bg:#f6f8fb;--panel:#fff;--text:#172033;--muted:#667085;--border:#dfe5ec;--accent:#2f75b5;--accent2:#e9f2fb;--warn:#fff7d6;--danger:#fff0ed;--code:#f5f7f9;--ok:#eaf7ed}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--bg);color:var(--text);font:16px/1.48 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(246,248,251,.97);border-bottom:1px solid var(--border);backdrop-filter:blur(8px)}
+.wrap{max-width:1240px;margin:auto;padding:14px 18px} h1{font-size:23px;margin:0 0 3px} .subtitle{font-size:14px;color:var(--muted)}
+.toolbar{display:grid;grid-template-columns:minmax(260px,1fr) 160px 190px auto;gap:8px;margin-top:11px}
+input,select,button{font:inherit} input,select{width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text)}
+button{cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text);border-radius:9px;padding:8px 10px} button:hover{border-color:var(--accent)} button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(47,117,181,.25);outline-offset:1px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px} .tab{padding:7px 10px} .tab.active,.cat-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{max-width:1240px;margin:auto;padding:18px;display:grid;grid-template-columns:270px 1fr;gap:18px} aside{align-self:start;position:sticky;top:184px;max-height:calc(100vh - 205px);overflow:auto;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px}
+aside h2{font-size:15px;margin:0 0 8px} .cat-btn{display:block;width:100%;text-align:left;margin:4px 0;padding:7px 8px}
+.panel{display:none} .panel.active{display:block} .callout{border:1px solid var(--border);background:#fff;border-radius:11px;padding:12px 13px;margin:0 0 12px} .warn{background:var(--warn)} .danger{background:var(--danger)} .ok{background:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px} .stat{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px} .stat b{font-size:20px;display:block;color:var(--accent)}
+.status{font-size:14px;color:var(--muted);margin:8px 0 10px} .recipe{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:9px;overflow:hidden}
+.recipe-head{width:100%;border:0;border-radius:0;background:#fff;display:grid;grid-template-columns:minmax(0,1fr) auto 24px;align-items:center;gap:9px;padding:12px 13px;text-align:left}
+.recipe-head .title{font-weight:650} .pills{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap} .pill{font-size:12px;border-radius:999px;padding:3px 7px;background:var(--accent2);color:var(--accent);white-space:nowrap} .pill.special{background:#eef7ed;color:#32633a}
+.chev{font-size:20px;transition:transform .15s;text-align:center} .recipe-head[aria-expanded=true] .chev{transform:rotate(180deg)}
+.recipe-body{border-top:1px solid var(--border);padding:12px 13px} .recipe-body p{margin:6px 0} .operator-hints{padding:9px 10px;border-left:4px solid var(--accent);background:#f2f7fc;margin:9px 0}
+.codebox{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:10px} .codebar{background:#eef2f6;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;font-size:13px;font-weight:650}
+.actions{display:flex;gap:6px;flex-wrap:wrap} .actions button{font-size:12px;padding:5px 8px} pre{margin:0;padding:13px;background:var(--code);overflow:auto;white-space:pre;tab-size:4} code{font:14px/1.45 Consolas,"Courier New",monospace}
+table{width:100%;border-collapse:collapse;background:#fff;margin:10px 0} th,td{border:1px solid var(--border);padding:8px;vertical-align:top;text-align:left} th{background:#eef4fa} .checklist label{display:flex;gap:8px;padding:6px 0} .checklist input{width:auto}
+.wizard{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end} .wizard label{font-size:13px;color:var(--muted)} .wizard .field{display:grid;gap:4px} .wizard-result{margin-top:10px}
+.empty{display:none;text-align:center;color:var(--muted);padding:28px} .muted{color:var(--muted)}
+#operatorModeBanner{display:none} body.operator-mode #operatorModeBanner{display:block} body.operator-mode .recipe-body p:not(.operator-hints),body.operator-mode .codebox{display:none}
+@media(max-width:900px){.toolbar{grid-template-columns:1fr 1fr} main{grid-template-columns:1fr} aside{position:static;max-height:none} .stats{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.toolbar,.wizard{grid-template-columns:1fr} .recipe-head{grid-template-columns:1fr 24px} .pills{grid-column:1/-1;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>AcaTime — інтерактивна бібліотека скриптових обмежень</h1>
+    <div class="subtitle">Повний електронний додаток: 24 детальні рецепти + 15 швидких варіантів, пояснення, фільтри, копіювання коду та навігація.</div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Пошук: викладач, група, вікна, п’ятниця, консультації…">
+      <select id="typeFilter"><option value="Усі">Усі типи</option><option value="1">Тип 1</option><option value="11">Тип 11</option><option value="2">Тип 2</option><option value="3">Тип 3</option><option value="4">Тип 4</option></select>
+      <select id="modeFilter"><option value="all">Усі приклади</option><option value="quick">Швидкі</option><option value="full">Повні</option></select>
+      <button type="button" id="expandAll">Розгорнути все</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-panel="library" type="button">Бібліотека</button>
+      <button class="tab" data-panel="wizard" type="button">Підбери скрипт</button>
+      <button class="tab" data-panel="guide" type="button">Типи та порядок</button>
+      <button class="tab" data-panel="changes" type="button">Що змінює оператор</button>
+      <button class="tab" data-panel="limits" type="button">Обмеження</button>
+      <button class="tab" data-panel="check" type="button">Checklist</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <h2>Категорії</h2>
+    <button type="button" class="cat-btn" data-cat="Усі">Усі</button><button type="button" class="cat-btn" data-cat="Взаємні обмеження">Взаємні обмеження</button><button type="button" class="cat-btn" data-cat="Викладачі">Викладачі</button><button type="button" class="cat-btn" data-cat="Групи/курси">Групи/курси</button><button type="button" class="cat-btn" data-cat="Дисципліни">Дисципліни</button><button type="button" class="cat-btn" data-cat="ОП/календар">ОП/календар</button><button type="button" class="cat-btn" data-cat="Порядок пошуку">Порядок пошуку</button><button type="button" class="cat-btn" data-cat="Типи занять">Типи занять</button><button type="button" class="cat-btn" data-cat="Швидкі варіанти">Швидкі варіанти</button><button type="button" class="cat-btn" data-cat="Якість">Якість</button>
+    <hr style="border:0;border-top:1px solid var(--border);margin:12px 0">
+    <button type="button" id="operatorMode" style="width:100%">Лише що змінює оператор</button>
+  </aside>
+
+  <section>
+    <div id="library" class="panel active">
+      <div class="stats">
+        <div class="stat"><b>15</b><span>швидких прикладів</span></div>
+        <div class="stat"><b>24</b><span>повних рецептів</span></div>
+        <div class="stat"><b>39</b><span>кодових сценаріїв</span></div>
+        <div class="stat"><b>6</b><span>типів / ролей скриптів</span></div>
+      </div>
+      <div class="callout">Сформулюйте вимогу → визначте hard/soft → виберіть тип правила → знайдіть рецепт → скопіюйте код → замініть шаблонні значення → перевірте компіляцію → протестуйте → застосовуйте до повного FacultySeason.</div>
+      <div class="callout warn">ВАЖЛИВО ДЛЯ ПРАВИЛ ТИПУ 11. Короткі вирази цього розділу є лише MainScript і перевіряють дату/номер пари. Вони самі не визначають, чи йдеться про викладача, лабораторне заняття, консультацію, групу або дисципліну. Об’єкт застосування визначає SelectorScript (тип −1). Тому назви прикладів нижче навмисно сформульовано як «відібрані заняття…». Щоб, наприклад, обмеження стосувалося лише лабораторних занять, потрібно додати SelectorScript, який відбирає саме лабораторні заняття.</div>
+      <div id="operatorModeBanner" class="callout ok"><strong>Режим оператора:</strong> показано лише підказки, які значення зазвичай потрібно замінити. Натисніть кнопку ліворуч, щоб повернути пояснення й код.</div>
+      <div class="status" id="status"></div>
+      <div id="recipes">
+    <article class="recipe" data-search="3.1. відібрані заняття – не на першій парі швидкі варіанти 11 тип 11. (slot) =&gt; slot.pairnumber != 1" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.1. Відібрані заняття – не на першій парі</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-0-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-0-0" data-title="Відібрані заняття – не на першій парі">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-0-0"><code>(slot) =&gt; slot.PairNumber != 1</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.2. відібрані заняття – лише після третьої пари швидкі варіанти 11 тип 11. (slot) =&gt; slot.pairnumber &gt; 3" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.2. Відібрані заняття – лише після третьої пари</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-1-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-1-0" data-title="Відібрані заняття – лише після третьої пари">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-1-0"><code>(slot) =&gt; slot.PairNumber &gt; 3</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.3. відібрані заняття – починаючи з третьої пари швидкі варіанти 11 тип 11. (slot) =&gt; slot.pairnumber &gt;= 3" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.3. Відібрані заняття – починаючи з третьої пари</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-2-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-2-0" data-title="Відібрані заняття – починаючи з третьої пари">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-2-0"><code>(slot) =&gt; slot.PairNumber &gt;= 3</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.4. відібрані заняття – не у п’ятницю швидкі варіанти 11 тип 11. (slot) =&gt; slot.date.dayofweek != dayofweek.friday" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.4. Відібрані заняття – не у п’ятницю</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> дозволені/заборонені дні.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-3-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-3-0" data-title="Відібрані заняття – не у п’ятницю">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-3-0"><code>(slot) =&gt; slot.Date.DayOfWeek != DayOfWeek.Friday</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.5. відібрані заняття – лише в понеділок швидкі варіанти 11 тип 11. (slot) =&gt; slot.date.dayofweek == dayofweek.monday" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.5. Відібрані заняття – лише в понеділок</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> дозволені/заборонені дні.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-4-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-4-0" data-title="Відібрані заняття – лише в понеділок">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-4-0"><code>(slot) =&gt; slot.Date.DayOfWeek == DayOfWeek.Monday</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.6. відібрані заняття – лише у будні швидкі варіанти 11 тип 11. (slot) =&gt; slot.date.dayofweek != dayofweek.saturday
+    &amp;&amp; slot.date.dayofweek != dayofweek.sunday" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.6. Відібрані заняття – лише у будні</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> дозволені/заборонені дні.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-5-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-5-0" data-title="Відібрані заняття – лише у будні">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-5-0"><code>(slot) =&gt; slot.Date.DayOfWeek != DayOfWeek.Saturday
+    &amp;&amp; slot.Date.DayOfWeek != DayOfWeek.Sunday</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.7. відібрані заняття – лише на перших трьох парах швидкі варіанти 11 тип 11. (slot) =&gt; slot.pairnumber &lt;= 3" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.7. Відібрані заняття – лише на перших трьох парах</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-6-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-6-0" data-title="Відібрані заняття – лише на перших трьох парах">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-6-0"><code>(slot) =&gt; slot.PairNumber &lt;= 3</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.8. відібрані заняття – лише на парах 2–5 швидкі варіанти 11 семантика: цей mainscript дозволяє 2-гу, 3-тю, 4-ту і 5-ту пари для будь-яких занять, які відібрав selectorscript. тип 11. (slot) =&gt; slot.pairnumber &gt;= 2 &amp;&amp; slot.pairnumber &lt;= 5" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.8. Відібрані заняття – лише на парах 2–5</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Семантика: цей MainScript дозволяє 2-гу, 3-тю, 4-ту і 5-ту пари для будь-яких занять, які відібрав SelectorScript.</p><p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-7-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-7-0" data-title="Відібрані заняття – лише на парах 2–5">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-7-0"><code>(slot) =&gt; slot.PairNumber &gt;= 2 &amp;&amp; slot.PairNumber &lt;= 5</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.9. відібрані заняття – лише з 1 грудня швидкі варіанти 11 тип 11. (slot) =&gt; slot.date.date &gt;= new datetime(2026, 12, 1)" data-type="11" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.9. Відібрані заняття – лише з 1 грудня</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> дату.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-8-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-8-0" data-title="Відібрані заняття – лише з 1 грудня">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-8-0"><code>(slot) =&gt; slot.Date.Date &gt;= new DateTime(2026, 12, 1)</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.10. штраф за шосту пару швидкі варіанти 1 тип 1. (faculty) =&gt; faculty.groupsubjects
+    .selectmany(gs =&gt; gs.scheduleslots)
+    .count(slot =&gt; slot.pairnumber == 6) * -20" data-type="1" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.10. Штраф за шосту пару</span>
+        <span class="pills"><span class="pill">Тип 1</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 1.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар, коефіцієнт оцінювання/штрафу.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-9-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-9-0" data-title="Штраф за шосту пару">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-9-0"><code>(faculty) =&gt; faculty.GroupSubjects
+    .SelectMany(gs =&gt; gs.ScheduleSlots)
+    .Count(slot =&gt; slot.PairNumber == 6) * -20</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.11. штраф за заняття у п’ятницю швидкі варіанти 1 тип 1. (faculty) =&gt; faculty.groupsubjects
+    .selectmany(gs =&gt; gs.scheduleslots)
+    .count(slot =&gt; slot.date.dayofweek == dayofweek.friday) * -10" data-type="1" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.11. Штраф за заняття у п’ятницю</span>
+        <span class="pills"><span class="pill">Тип 1</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 1.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> дозволені/заборонені дні, коефіцієнт оцінювання/штрафу.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-10-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-10-0" data-title="Штраф за заняття у п’ятницю">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-10-0"><code>(faculty) =&gt; faculty.GroupSubjects
+    .SelectMany(gs =&gt; gs.ScheduleSlots)
+    .Count(slot =&gt; slot.Date.DayOfWeek == DayOfWeek.Friday) * -10</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.12. перевага першим трьом парам швидкі варіанти 2 тип 2. (slot, assignedslots) =&gt; slot.pairnumber &lt;= 3 ? 20 : -10" data-type="2" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.12. Перевага першим трьом парам</span>
+        <span class="pills"><span class="pill">Тип 2</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 2.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-11-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-11-0" data-title="Перевага першим трьом парам">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-11-0"><code>(slot, assignedSlots) =&gt; slot.PairNumber &lt;= 3 ? 20 : -10</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.13. перевага раннім парам із диференційованою оцінкою швидкі варіанти 2 тип 2. (slot, assignedslots) =&gt;
+    slot.pairnumber switch
+    {
+        1 =&gt; 30,
+        2 =&gt; 20,
+        3 =&gt; 10,
+        4 =&gt; 0,
+        _ =&gt; -20
+    }" data-type="2" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.13. Перевага раннім парам із диференційованою оцінкою</span>
+        <span class="pills"><span class="pill">Тип 2</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 2.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-12-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-12-0" data-title="Перевага раннім парам із диференційованою оцінкою">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-12-0"><code>(slot, assignedSlots) =&gt;
+    slot.PairNumber switch
+    {
+        1 =&gt; 30,
+        2 =&gt; 20,
+        3 =&gt; 10,
+        4 =&gt; 0,
+        _ =&gt; -20
+    }</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.14. пріоритет малого домену швидкі варіанти 4 тип 4. (slot) =&gt; slot.availabledomains * -100" data-type="4" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.14. Пріоритет малого домену</span>
+        <span class="pills"><span class="pill">Тип 4</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 4.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> коефіцієнт оцінювання/штрафу.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-13-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-13-0" data-title="Пріоритет малого домену">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-13-0"><code>(slot) =&gt; slot.AvailableDomains * -100</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3.15. відкладати консультації швидкі варіанти 4 тип 4. (slot) =&gt;
+{
+    bool isconsultation = slot.groupsubject.subject.subjecttypeshortname == &quot;конс.&quot;;
+    return isconsultation ? -10_000 : 0;
+}" data-type="4" data-category="Швидкі варіанти" data-mode="quick">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3.15. Відкладати консультації</span>
+        <span class="pills"><span class="pill">Тип 4</span><span class="pill">Швидкі варіанти</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Тип 4.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> скорочення типу заняття.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-14-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-14-0" data-title="Відкладати консультації">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-14-0"><code>(slot) =&gt;
+{
+    bool isConsultation = slot.GroupSubject.Subject.SubjectTypeShortName == &quot;конс.&quot;;
+    return isConsultation ? -10_000 : 0;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="1. доступність викладача за днями та парами викладачі 11 категорія: викладачі тип 11. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.teacher.name == &quot;іваненко іван іванович&quot;)
+        .selectmany(gs =&gt; gs.scheduleslots);
+} (slot) =&gt;
+{
+    bool allowedday =
+        slot.date.dayofweek == dayofweek.monday
+        || slot.date.dayofweek == dayofweek.tuesday;
+    bool allowedpair =
+        slot.pairnumber &gt;= 2
+        &amp;&amp; slot.pairnumber &lt;= 4;
+    return allowedday &amp;&amp; allowedpair;
+}" data-type="11" data-category="Викладачі" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">1. Доступність викладача за днями та парами</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Викладачі</span><span class="pill special">Selector + Main</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Викладачі</p><p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> ПІБ викладача, номер/діапазон пар, дозволені/заборонені дні.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-15-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-15-0" data-title="Доступність викладача за днями та парами">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-15-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Teacher.Name == &quot;Іваненко Іван Іванович&quot;)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript – лише понеділок і вівторок, пари 2–4</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-15-1">Копіювати</button>
+                <button type="button" class="save" data-target="code-15-1" data-title="Доступність викладача за днями та парами">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-15-1"><code>(slot) =&gt;
+{
+    bool allowedDay =
+        slot.Date.DayOfWeek == DayOfWeek.Monday
+        || slot.Date.DayOfWeek == DayOfWeek.Tuesday;
+    bool allowedPair =
+        slot.PairNumber &gt;= 2
+        &amp;&amp; slot.PairNumber &lt;= 4;
+    return allowedDay &amp;&amp; allowedPair;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="2. не більше n пар викладача на день викладачі 3 категорія: викладачі тип 3. у прикладі дозволено максимум три пари на день. (slot, assignedslots) =&gt;
+{
+    const string teachername =
+        &quot;іваненко іван іванович&quot;;
+    if (slot.groupsubject.teacher.name != teachername)
+        return true;
+    int existinglessons = assignedslots
+        .getslotsbyteacheranddate(
+            slot.groupsubject.teacher.id,
+            slot.date.date)
+        .count;
+    return existinglessons &lt; 3;
+}" data-type="3" data-category="Викладачі" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">2. Не більше N пар викладача на день</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Викладачі</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Викладачі</p><p>Тип 3.</p><p>У прикладі дозволено максимум три пари на день.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> ПІБ викладача, максимальну кількість пар на день.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-16-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-16-0" data-title="Не більше N пар викладача на день">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-16-0"><code>(slot, assignedSlots) =&gt;
+{
+    const string teacherName =
+        &quot;Іваненко Іван Іванович&quot;;
+    if (slot.GroupSubject.Teacher.Name != teacherName)
+        return true;
+    int existingLessons = assignedSlots
+        .GetSlotsByTeacherAndDate(
+            slot.GroupSubject.Teacher.Id,
+            slot.Date.Date)
+        .Count;
+    return existingLessons &lt; 3;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="3. відсутність вікон у викладача викладачі 3 категорія: викладачі тип 3. (slot, assignedslots) =&gt;
+{
+    const string teachername =
+        &quot;іваненко іван іванович&quot;;
+    if (slot.groupsubject.teacher.name != teachername)
+        return true;
+    var pairs = assignedslots
+        .getslotsbyteacheranddate(
+            slot.groupsubject.teacher.id,
+            slot.date.date)
+        .select(existing =&gt; existing.pairnumber)
+        .append(slot.pairnumber)
+        .distinct()
+        .orderby(number =&gt; number)
+        .tolist();
+    if (pairs.count &lt;= 1)
+        return true;
+    return pairs.last() - pairs.first() + 1
+        == pairs.count;
+}" data-type="3" data-category="Викладачі" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">3. Відсутність вікон у викладача</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Викладачі</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Викладачі</p><p>Тип 3.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> ПІБ викладача, номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-17-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-17-0" data-title="Відсутність вікон у викладача">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-17-0"><code>(slot, assignedSlots) =&gt;
+{
+    const string teacherName =
+        &quot;Іваненко Іван Іванович&quot;;
+    if (slot.GroupSubject.Teacher.Name != teacherName)
+        return true;
+    var pairs = assignedSlots
+        .GetSlotsByTeacherAndDate(
+            slot.GroupSubject.Teacher.Id,
+            slot.Date.Date)
+        .Select(existing =&gt; existing.PairNumber)
+        .Append(slot.PairNumber)
+        .Distinct()
+        .OrderBy(number =&gt; number)
+        .ToList();
+    if (pairs.Count &lt;= 1)
+        return true;
+    return pairs.Last() - pairs.First() + 1
+        == pairs.Count;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="4. не більше n робочих днів викладача на тиждень викладачі 3 категорія: викладачі тип 3. (slot, assignedslots) =&gt;
+{
+    const string teachername =
+        &quot;іваненко іван іванович&quot;;
+    if (slot.groupsubject.teacher.name != teachername)
+        return true;
+    datetime date = slot.date.date;
+    int offset =
+        ((int)date.dayofweek
+        - (int)dayofweek.monday
+        + 7) % 7;
+    datetime weekstart = date.adddays(-offset);
+    int workingdays = assignedslots
+        .getslotsbyteacher(
+            slot.groupsubject.teacher.id)
+        .where(existing =&gt;
+        {
+            datetime existingdate = existing.date.date;
+            int existingoffset =
+                ((int)existingdate.dayofweek
+                - (int)dayofweek.monday
+                + 7) % 7;
+            return existingdate.adddays(-existingoffset)
+                == weekstart;
+        })
+        .select(existing =&gt; existing.date.date)
+        .append(date)
+        .distinct()
+        .count();
+    return workingdays &lt;= 2;
+}" data-type="3" data-category="Викладачі" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">4. Не більше N робочих днів викладача на тиждень</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Викладачі</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Викладачі</p><p>Тип 3.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> ПІБ викладача, дозволені/заборонені дні, максимальну кількість робочих днів.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-18-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-18-0" data-title="Не більше N робочих днів викладача на тиждень">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-18-0"><code>(slot, assignedSlots) =&gt;
+{
+    const string teacherName =
+        &quot;Іваненко Іван Іванович&quot;;
+    if (slot.GroupSubject.Teacher.Name != teacherName)
+        return true;
+    DateTime date = slot.Date.Date;
+    int offset =
+        ((int)date.DayOfWeek
+        - (int)DayOfWeek.Monday
+        + 7) % 7;
+    DateTime weekStart = date.AddDays(-offset);
+    int workingDays = assignedSlots
+        .GetSlotsByTeacher(
+            slot.GroupSubject.Teacher.Id)
+        .Where(existing =&gt;
+        {
+            DateTime existingDate = existing.Date.Date;
+            int existingOffset =
+                ((int)existingDate.DayOfWeek
+                - (int)DayOfWeek.Monday
+                + 7) % 7;
+            return existingDate.AddDays(-existingOffset)
+                == weekStart;
+        })
+        .Select(existing =&gt; existing.Date.Date)
+        .Append(date)
+        .Distinct()
+        .Count();
+    return workingDays &lt;= 2;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="5. мінімальна перерва між заняттями викладача викладачі 3 категорія: викладачі тип 3. приклад: між заняттями має бути щонайменше одна вільна пара. це правило суперечить вимозі «без вікон». одночасно активувати обидва не можна. (slot, assignedslots) =&gt;
+{
+    const string teachername =
+        &quot;іваненко іван іванович&quot;;
+    if (slot.groupsubject.teacher.name != teachername)
+        return true;
+    var teacherslots = assignedslots
+        .getslotsbyteacheranddate(
+            slot.groupsubject.teacher.id,
+            slot.date.date);
+    return teacherslots.all(existing =&gt;
+        math.abs(
+            existing.pairnumber
+            - slot.pairnumber) &gt;= 2);
+}" data-type="3" data-category="Викладачі" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">5. Мінімальна перерва між заняттями викладача</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Викладачі</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Викладачі</p><p>Тип 3.</p><p>Приклад: між заняттями має бути щонайменше одна вільна пара.</p><p>Це правило суперечить вимозі «без вікон». Одночасно активувати обидва не можна.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> ПІБ викладача, номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-19-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-19-0" data-title="Мінімальна перерва між заняттями викладача">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-19-0"><code>(slot, assignedSlots) =&gt;
+{
+    const string teacherName =
+        &quot;Іваненко Іван Іванович&quot;;
+    if (slot.GroupSubject.Teacher.Name != teacherName)
+        return true;
+    var teacherSlots = assignedSlots
+        .GetSlotsByTeacherAndDate(
+            slot.GroupSubject.Teacher.Id,
+            slot.Date.Date);
+    return teacherSlots.All(existing =&gt;
+        Math.Abs(
+            existing.PairNumber
+            - slot.PairNumber) &gt;= 2);
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="6. вільний день для групи групи/курси 11 категорія: групи/курси тип 11. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.groups.any(group =&gt;
+                group.name == &quot;к12&quot;))
+        .selectmany(gs =&gt; gs.scheduleslots);
+} (slot) =&gt; slot.date.dayofweek != dayofweek.monday" data-type="11" data-category="Групи/курси" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">6. Вільний день для групи</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Групи/курси</span><span class="pill special">Selector + Main</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Групи/курси</p><p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> назву групи, дозволені/заборонені дні.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-20-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-20-0" data-title="Вільний день для групи">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-20-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Groups.Any(group =&gt;
+                group.Name == &quot;К12&quot;))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-20-1">Копіювати</button>
+                <button type="button" class="save" data-target="code-20-1" data-title="Вільний день для групи">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-20-1"><code>(slot) =&gt; slot.Date.DayOfWeek != DayOfWeek.Monday</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="7. дозволені дні для курсу групи/курси 11 категорія: групи/курси тип 11. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.groups.any(group =&gt;
+                group.courseyearname == &quot;4 курс&quot;))
+        .selectmany(gs =&gt; gs.scheduleslots);
+} (slot) =&gt;
+{
+    dayofweek day = slot.date.dayofweek;
+    return day == dayofweek.monday
+        || day == dayofweek.tuesday
+        || day == dayofweek.wednesday
+        || day == dayofweek.thursday;
+}" data-type="11" data-category="Групи/курси" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">7. Дозволені дні для курсу</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Групи/курси</span><span class="pill special">Selector + Main</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Групи/курси</p><p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> назву/позначення курсу, дозволені/заборонені дні.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-21-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-21-0" data-title="Дозволені дні для курсу">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-21-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Groups.Any(group =&gt;
+                group.CourseYearName == &quot;4 курс&quot;))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-21-1">Копіювати</button>
+                <button type="button" class="save" data-target="code-21-1" data-title="Дозволені дні для курсу">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-21-1"><code>(slot) =&gt;
+{
+    DayOfWeek day = slot.Date.DayOfWeek;
+    return day == DayOfWeek.Monday
+        || day == DayOfWeek.Tuesday
+        || day == DayOfWeek.Wednesday
+        || day == DayOfWeek.Thursday;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="8. не більше n пар для групи на день групи/курси 3 категорія: групи/курси тип 3. спрощений варіант без складного врахування підгруп: для груп із паралельними підгрупами потрібно додатково аналізувати subgroupid і subgroupvariantid. (slot, assignedslots) =&gt;
+{
+    foreach (var group in slot.groupsubject.groups)
+    {
+        int existinglessons = assignedslots
+            .getslotsbygroupanddate(
+                group.id,
+                slot.date.date)
+            .count;
+        if (existinglessons &gt;= 3)
+            return false;
+    }
+    return true;
+}" data-type="3" data-category="Групи/курси" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">8. Не більше N пар для групи на день</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Групи/курси</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Групи/курси</p><p>Тип 3.</p><p>Спрощений варіант без складного врахування підгруп:</p><p>Для груп із паралельними підгрупами потрібно додатково аналізувати SubgroupId і SubgroupVariantId.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> максимальну кількість пар на день.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-22-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-22-0" data-title="Не більше N пар для групи на день">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-22-0"><code>(slot, assignedSlots) =&gt;
+{
+    foreach (var group in slot.GroupSubject.Groups)
+    {
+        int existingLessons = assignedSlots
+            .GetSlotsByGroupAndDate(
+                group.Id,
+                slot.Date.Date)
+            .Count;
+        if (existingLessons &gt;= 3)
+            return false;
+    }
+    return true;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="9. відсутність вікон у групи групи/курси 3 категорія: групи/курси тип 3. це спрощений варіант. для підгруп він може бути надто жорстким. (slot, assignedslots) =&gt;
+{
+    foreach (var group in slot.groupsubject.groups)
+    {
+        var pairs = assignedslots
+            .getslotsbygroupanddate(
+                group.id,
+                slot.date.date)
+            .select(existing =&gt; existing.pairnumber)
+            .append(slot.pairnumber)
+            .distinct()
+            .orderby(number =&gt; number)
+            .tolist();
+        if (pairs.count &gt; 1
+            &amp;&amp; pairs.last() - pairs.first() + 1
+                != pairs.count)
+        {
+            return false;
+        }
+    }
+    return true;
+}" data-type="3" data-category="Групи/курси" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">9. Відсутність вікон у групи</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Групи/курси</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Групи/курси</p><p>Тип 3.</p><p>Це спрощений варіант. Для підгруп він може бути надто жорстким.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-23-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-23-0" data-title="Відсутність вікон у групи">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-23-0"><code>(slot, assignedSlots) =&gt;
+{
+    foreach (var group in slot.GroupSubject.Groups)
+    {
+        var pairs = assignedSlots
+            .GetSlotsByGroupAndDate(
+                group.Id,
+                slot.Date.Date)
+            .Select(existing =&gt; existing.PairNumber)
+            .Append(slot.PairNumber)
+            .Distinct()
+            .OrderBy(number =&gt; number)
+            .ToList();
+        if (pairs.Count &gt; 1
+            &amp;&amp; pairs.Last() - pairs.First() + 1
+                != pairs.Count)
+        {
+            return false;
+        }
+    }
+    return true;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="10. діапазон навчання освітньої програми оп/календар 11 категорія: оп/календар тип 11. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.groups.any(group =&gt;
+                group.educationalprogramname
+                    == &quot;назва освітньої програми&quot;))
+        .selectmany(gs =&gt; gs.scheduleslots);
+} (slot) =&gt; 
+slot.date.date &gt;= new datetime(2026, 10, 12)
+&amp;&amp; slot.date.date &lt;= new datetime(2026, 12, 12)" data-type="11" data-category="ОП/календар" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">10. Діапазон навчання освітньої програми</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">ОП/календар</span><span class="pill special">Selector + Main</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: ОП/календар</p><p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> назву освітньої програми, початкову дату, кінцеву дату.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-24-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-24-0" data-title="Діапазон навчання освітньої програми">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-24-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Groups.Any(group =&gt;
+                group.EducationalProgramName
+                    == &quot;Назва освітньої програми&quot;))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-24-1">Копіювати</button>
+                <button type="button" class="save" data-target="code-24-1" data-title="Діапазон навчання освітньої програми">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-24-1"><code>(slot) =&gt; 
+slot.Date.Date &gt;= new DateTime(2026, 10, 12)
+&amp;&amp; slot.Date.Date &lt;= new DateTime(2026, 12, 12)</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="11. діапазон дат для дисципліни дисципліни 11 категорія: дисципліни тип 11. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.subject.disciplinename
+                == &quot;тестова дисципліна&quot;)
+        .selectmany(gs =&gt; gs.scheduleslots);
+} (slot) =&gt; slot.date.date &gt;= new datetime(2026, 9, 1)
+&amp;&amp; slot.date.date &lt;= new datetime(2026, 11, 1)" data-type="11" data-category="Дисципліни" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">11. Діапазон дат для дисципліни</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Дисципліни</span><span class="pill special">Selector + Main</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Дисципліни</p><p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> назву дисципліни, початкову дату, кінцеву дату.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-25-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-25-0" data-title="Діапазон дат для дисципліни">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-25-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.DisciplineName
+                == &quot;Тестова дисципліна&quot;)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-25-1">Копіювати</button>
+                <button type="button" class="save" data-target="code-25-1" data-title="Діапазон дат для дисципліни">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-25-1"><code>(slot) =&gt; slot.Date.Date &gt;= new DateTime(2026, 9, 1)
+&amp;&amp; slot.Date.Date &lt;= new DateTime(2026, 11, 1)</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="12. обмеження для типу заняття типи занять 11 категорія: типи занять тип 11. для лабораторних: (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.subject.subjecttypeshortname == &quot;лек.&quot;)
+        .selectmany(gs =&gt; gs.scheduleslots);
+} (slot) =&gt; slot.pairnumber &lt;= 3 (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.subject.subjecttypeshortname == &quot;лаб.&quot;)
+        .selectmany(gs =&gt; gs.scheduleslots);
+}" data-type="11" data-category="Типи занять" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">12. Обмеження для типу заняття</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Типи занять</span><span class="pill special">Selector + Main</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Типи занять</p><p>Тип 11.</p><p>Для лабораторних:</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар, скорочення типу заняття.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript – усі лекції</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-26-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-26-0" data-title="Обмеження для типу заняття">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-26-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.SubjectTypeShortName == &quot;лек.&quot;)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript – лекції лише на перших трьох парах</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-26-1">Копіювати</button>
+                <button type="button" class="save" data-target="code-26-1" data-title="Обмеження для типу заняття">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-26-1"><code>(slot) =&gt; slot.PairNumber &lt;= 3</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-26-2">Копіювати</button>
+                <button type="button" class="save" data-target="code-26-2" data-title="Обмеження для типу заняття">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-26-2"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.SubjectTypeShortName == &quot;лаб.&quot;)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="13. консультації лише наприкінці семестру типи занять 11 категорія: типи занять тип 11. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .where(gs =&gt;
+            gs.subject.subjecttypeshortname == &quot;конс.&quot;)
+        .selectmany(gs =&gt; gs.scheduleslots);
+} (slot) =&gt; slot.date.date &gt;= new datetime(2026, 12, 1)" data-type="11" data-category="Типи занять" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">13. Консультації лише наприкінці семестру</span>
+        <span class="pills"><span class="pill">Тип 11</span><span class="pill">Типи занять</span><span class="pill special">Selector + Main</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Типи занять</p><p>Тип 11.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> дату, скорочення типу заняття.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-27-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-27-0" data-title="Консультації лише наприкінці семестру">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-27-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.SubjectTypeShortName == &quot;конс.&quot;)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>MainScript</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-27-1">Копіювати</button>
+                <button type="button" class="save" data-target="code-27-1" data-title="Консультації лише наприкінці семестру">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-27-1"><code>(slot) =&gt; slot.Date.Date &gt;= new DateTime(2026, 12, 1)</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="14. два викладачі не працюють одночасно взаємні обмеження 3 категорія: взаємні обмеження тип 3. (slot, assignedslots) =&gt;
+{
+    const string firstteacher =
+        &quot;іваненко іван іванович&quot;;
+    const string secondteacher =
+        &quot;василенко васелина василівна&quot;;
+    string candidate =
+        slot.groupsubject.teacher.name;
+    if (candidate != firstteacher
+        &amp;&amp; candidate != secondteacher)
+    {
+        return true;
+    }
+    string other =
+        candidate == firstteacher
+            ? secondteacher
+            : firstteacher;
+    return !assignedslots.slots.any(existing =&gt;
+        existing.date.date == slot.date.date
+        &amp;&amp; existing.pairnumber == slot.pairnumber
+        &amp;&amp; existing.groupsubject.teacher.name
+            == other);
+}" data-type="3" data-category="Взаємні обмеження" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">14. Два викладачі не працюють одночасно</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Взаємні обмеження</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Взаємні обмеження</p><p>Тип 3.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> ПІБ викладача, ПІБ другого викладача, номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-28-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-28-0" data-title="Два викладачі не працюють одночасно">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-28-0"><code>(slot, assignedSlots) =&gt;
+{
+    const string firstTeacher =
+        &quot;Іваненко Іван Іванович&quot;;
+    const string secondTeacher =
+        &quot;Василенко Васелина Василівна&quot;;
+    string candidate =
+        slot.GroupSubject.Teacher.Name;
+    if (candidate != firstTeacher
+        &amp;&amp; candidate != secondTeacher)
+    {
+        return true;
+    }
+    string other =
+        candidate == firstTeacher
+            ? secondTeacher
+            : firstTeacher;
+    return !assignedSlots.Slots.Any(existing =&gt;
+        existing.Date.Date == slot.Date.Date
+        &amp;&amp; existing.PairNumber == slot.PairNumber
+        &amp;&amp; existing.GroupSubject.Teacher.Name
+            == other);
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="15. дві дисципліни не проводяться одночасно взаємні обмеження 3 категорія: взаємні обмеження тип 3. (slot, assignedslots) =&gt;
+{
+    const string disciplinea = &quot;дисципліна а&quot;;
+    const string disciplineb = &quot;дисципліна б&quot;;
+    string candidatediscipline =
+        slot.groupsubject.subject.disciplinename;
+    if (candidatediscipline != disciplinea
+        &amp;&amp; candidatediscipline != disciplineb)
+    {
+        return true;
+    }
+    string otherdiscipline =
+        candidatediscipline == disciplinea
+            ? disciplineb
+            : disciplinea;
+    return !assignedslots.slots.any(existing =&gt;
+        existing.date.date == slot.date.date
+        &amp;&amp; existing.pairnumber == slot.pairnumber
+        &amp;&amp; existing.groupsubject.subject.disciplinename
+            == otherdiscipline);
+}" data-type="3" data-category="Взаємні обмеження" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">15. Дві дисципліни не проводяться одночасно</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Взаємні обмеження</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Взаємні обмеження</p><p>Тип 3.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> назву першої дисципліни, назву другої дисципліни, номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-29-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-29-0" data-title="Дві дисципліни не проводяться одночасно">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-29-0"><code>(slot, assignedSlots) =&gt;
+{
+    const string disciplineA = &quot;Дисципліна А&quot;;
+    const string disciplineB = &quot;Дисципліна Б&quot;;
+    string candidateDiscipline =
+        slot.GroupSubject.Subject.DisciplineName;
+    if (candidateDiscipline != disciplineA
+        &amp;&amp; candidateDiscipline != disciplineB)
+    {
+        return true;
+    }
+    string otherDiscipline =
+        candidateDiscipline == disciplineA
+            ? disciplineB
+            : disciplineA;
+    return !assignedSlots.Slots.Any(existing =&gt;
+        existing.Date.Date == slot.Date.Date
+        &amp;&amp; existing.PairNumber == slot.PairNumber
+        &amp;&amp; existing.GroupSubject.Subject.DisciplineName
+            == otherDiscipline);
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="16. не більше однієї лекції дисципліни на день взаємні обмеження 3 категорія: взаємні обмеження тип 3. (slot, assignedslots) =&gt;
+{
+    const string disciplinename =
+        &quot;тестова дисципліна&quot;;
+    bool iscontrolledlecture =
+        slot.groupsubject.subject.disciplinename
+            == disciplinename
+        &amp;&amp; slot.groupsubject.subject.subjecttypeshortname
+            == &quot;лек.&quot;;
+    if (!iscontrolledlecture)
+        return true;
+    bool alreadyhaslecture = assignedslots.slots.any(existing =&gt;
+        existing.date.date == slot.date.date
+        &amp;&amp; existing.groupsubject.subject.disciplinename
+            == disciplinename
+        &amp;&amp; existing.groupsubject.subject.subjecttypeshortname
+            == &quot;лек.&quot;);
+    return !alreadyhaslecture;
+}" data-type="3" data-category="Взаємні обмеження" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">16. Не більше однієї лекції дисципліни на день</span>
+        <span class="pills"><span class="pill">Тип 3</span><span class="pill">Взаємні обмеження</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Взаємні обмеження</p><p>Тип 3.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> назву дисципліни, скорочення типу заняття.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-30-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-30-0" data-title="Не більше однієї лекції дисципліни на день">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-30-0"><code>(slot, assignedSlots) =&gt;
+{
+    const string disciplineName =
+        &quot;Тестова дисципліна&quot;;
+    bool isControlledLecture =
+        slot.GroupSubject.Subject.DisciplineName
+            == disciplineName
+        &amp;&amp; slot.GroupSubject.Subject.SubjectTypeShortName
+            == &quot;лек.&quot;;
+    if (!isControlledLecture)
+        return true;
+    bool alreadyHasLecture = assignedSlots.Slots.Any(existing =&gt;
+        existing.Date.Date == slot.Date.Date
+        &amp;&amp; existing.GroupSubject.Subject.DisciplineName
+            == disciplineName
+        &amp;&amp; existing.GroupSubject.Subject.SubjectTypeShortName
+            == &quot;лек.&quot;);
+    return !alreadyHasLecture;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="17. штраф за вікна у викладачів якість 1 категорія: якість тип 1, soft constraint. (faculty) =&gt;
+{
+    int score = 0;
+    var teacherdays = faculty.groupsubjects
+        .where(gs =&gt; gs.teacher != null)
+        .selectmany(gs =&gt; gs.scheduleslots,
+            (gs, slot) =&gt; new
+            {
+                teacherid = gs.teacher.id,
+                date = slot.date.date,
+                pair = slot.pairnumber
+            })
+        .groupby(item =&gt; new
+        {
+            item.teacherid,
+            item.date
+        });
+    foreach (var day in teacherdays)
+    {
+        var pairs = day
+            .select(item =&gt; item.pair)
+            .distinct()
+            .orderby(pair =&gt; pair)
+            .tolist();
+        for (int i = 0; i &lt; pairs.count - 1; i++)
+        {
+            int freepairs =
+                pairs[i + 1] - pairs[i] - 1;
+            score -= freepairs * 100;
+        }
+    }
+    return score;
+}" data-type="1" data-category="Якість" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">17. Штраф за вікна у викладачів</span>
+        <span class="pills"><span class="pill">Тип 1</span><span class="pill">Якість</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Якість</p><p>Тип 1, soft constraint.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар, коефіцієнт оцінювання/штрафу.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-31-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-31-0" data-title="Штраф за вікна у викладачів">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-31-0"><code>(faculty) =&gt;
+{
+    int score = 0;
+    var teacherDays = faculty.GroupSubjects
+        .Where(gs =&gt; gs.Teacher != null)
+        .SelectMany(gs =&gt; gs.ScheduleSlots,
+            (gs, slot) =&gt; new
+            {
+                TeacherId = gs.Teacher.Id,
+                Date = slot.Date.Date,
+                Pair = slot.PairNumber
+            })
+        .GroupBy(item =&gt; new
+        {
+            item.TeacherId,
+            item.Date
+        });
+    foreach (var day in teacherDays)
+    {
+        var pairs = day
+            .Select(item =&gt; item.Pair)
+            .Distinct()
+            .OrderBy(pair =&gt; pair)
+            .ToList();
+        for (int i = 0; i &lt; pairs.Count - 1; i++)
+        {
+            int freePairs =
+                pairs[i + 1] - pairs[i] - 1;
+            score -= freePairs * 100;
+        }
+    }
+    return score;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="18. штраф за 5-ту та наступні пари якість 1 категорія: якість тип 1. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .selectmany(gs =&gt; gs.scheduleslots)
+        .sum(slot =&gt;
+            slot.pairnumber &gt;= 5
+                ? -20
+                : 0);
+}" data-type="1" data-category="Якість" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">18. Штраф за 5-ту та наступні пари</span>
+        <span class="pills"><span class="pill">Тип 1</span><span class="pill">Якість</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Якість</p><p>Тип 1.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-32-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-32-0" data-title="Штраф за 5-ту та наступні пари">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-32-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .SelectMany(gs =&gt; gs.ScheduleSlots)
+        .Sum(slot =&gt;
+            slot.PairNumber &gt;= 5
+                ? -20
+                : 0);
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="19. штраф за заняття у п’ятницю якість 1 категорія: якість тип 1. (faculty) =&gt;
+{
+    return faculty.groupsubjects
+        .selectmany(gs =&gt; gs.scheduleslots)
+        .count(slot =&gt;
+            slot.date.dayofweek
+                == dayofweek.friday)
+        * -10;
+}" data-type="1" data-category="Якість" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">19. Штраф за заняття у п’ятницю</span>
+        <span class="pills"><span class="pill">Тип 1</span><span class="pill">Якість</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Якість</p><p>Тип 1.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> дозволені/заборонені дні, коефіцієнт оцінювання/штрафу.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-33-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-33-0" data-title="Штраф за заняття у п’ятницю">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-33-0"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .SelectMany(gs =&gt; gs.ScheduleSlots)
+        .Count(slot =&gt;
+            slot.Date.DayOfWeek
+                == DayOfWeek.Friday)
+        * -10;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="20. перевага суміжним заняттям викладача якість 2 категорія: якість тип 2. (slot, assignedslots) =&gt;
+{
+    var existingslots = assignedslots
+        .getslotsbyteacheranddate(
+            slot.groupsubject.teacher.id,
+            slot.date.date);
+    return existingslots.any(existing =&gt;
+        math.abs(
+            existing.pairnumber
+            - slot.pairnumber) == 1)
+        ? 20
+        : 0;
+}" data-type="2" data-category="Якість" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">20. Перевага суміжним заняттям викладача</span>
+        <span class="pills"><span class="pill">Тип 2</span><span class="pill">Якість</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Якість</p><p>Тип 2.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-34-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-34-0" data-title="Перевага суміжним заняттям викладача">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-34-0"><code>(slot, assignedSlots) =&gt;
+{
+    var existingSlots = assignedSlots
+        .GetSlotsByTeacherAndDate(
+            slot.GroupSubject.Teacher.Id,
+            slot.Date.Date);
+    return existingSlots.Any(existing =&gt;
+        Math.Abs(
+            existing.PairNumber
+            - slot.PairNumber) == 1)
+        ? 20
+        : 0;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="21. перевага раннім парам якість 2 категорія: якість тип 2. (slot, assignedslots) =&gt;
+{
+    return slot.pairnumber switch
+    {
+        1 =&gt; 30,
+        2 =&gt; 20,
+        3 =&gt; 10,
+        4 =&gt; 0,
+        _ =&gt; -20
+    };
+}" data-type="2" data-category="Якість" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">21. Перевага раннім парам</span>
+        <span class="pills"><span class="pill">Тип 2</span><span class="pill">Якість</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Якість</p><p>Тип 2.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> номер/діапазон пар.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-35-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-35-0" data-title="Перевага раннім парам">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-35-0"><code>(slot, assignedSlots) =&gt;
+{
+    return slot.PairNumber switch
+    {
+        1 =&gt; 30,
+        2 =&gt; 20,
+        3 =&gt; 10,
+        4 =&gt; 0,
+        _ =&gt; -20
+    };
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="22. уникнення перевантажених днів групи якість 2 категорія: якість тип 2. чим більше занять уже має група цього дня, тим нижча оцінка кандидата. (slot, assignedslots) =&gt;
+{
+    int score = 0;
+    foreach (var group in slot.groupsubject.groups)
+    {
+        int lessons = assignedslots
+            .getslotsbygroupanddate(
+                group.id,
+                slot.date.date)
+            .count;
+        score -= lessons * 10;
+    }
+    return score;
+}" data-type="2" data-category="Якість" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">22. Уникнення перевантажених днів групи</span>
+        <span class="pills"><span class="pill">Тип 2</span><span class="pill">Якість</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Якість</p><p>Тип 2.</p><p>Чим більше занять уже має група цього дня, тим нижча оцінка кандидата.</p>
+        
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-36-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-36-0" data-title="Уникнення перевантажених днів групи">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-36-0"><code>(slot, assignedSlots) =&gt;
+{
+    int score = 0;
+    foreach (var group in slot.GroupSubject.Groups)
+    {
+        int lessons = assignedSlots
+            .GetSlotsByGroupAndDate(
+                group.Id,
+                slot.Date.Date)
+            .Count;
+        score -= lessons * 10;
+    }
+    return score;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="23. пріоритет занять із малим доменом порядок пошуку 4 категорія: порядок пошуку тип 4. чим менше доступних дат і пар, тим більшим буде значення після множення на -100. (slot) =&gt;
+{
+    return slot.availabledomains * -100;
+}" data-type="4" data-category="Порядок пошуку" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">23. Пріоритет занять із малим доменом</span>
+        <span class="pills"><span class="pill">Тип 4</span><span class="pill">Порядок пошуку</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Порядок пошуку</p><p>Тип 4.</p><p>Чим менше доступних дат і пар, тим більшим буде значення після множення на -100.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> коефіцієнт оцінювання/штрафу.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-37-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-37-0" data-title="Пріоритет занять із малим доменом">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-37-0"><code>(slot) =&gt;
+{
+    return slot.AvailableDomains * -100;
+}</code></pre>
+          </div>
+      </div>
+    </article>
+    <article class="recipe" data-search="24. пріоритет довгих серій і занять для більшої кількості груп порядок пошуку 4 категорія: порядок пошуку тип 4. (slot) =&gt;
+{
+    return slot.lessonserieslength * 100
+        + slot.groupcount * 10
+        - slot.availabledomains;
+}" data-type="4" data-category="Порядок пошуку" data-mode="full">
+      <button class="recipe-head" type="button" aria-expanded="false">
+        <span class="title">24. Пріоритет довгих серій і занять для більшої кількості груп</span>
+        <span class="pills"><span class="pill">Тип 4</span><span class="pill">Порядок пошуку</span></span>
+        <span class="chev">⌄</span>
+      </button>
+      <div class="recipe-body" hidden>
+        <p>Категорія: Порядок пошуку</p><p>Тип 4.</p>
+        <div class="operator-hints"><strong>Що зазвичай змінює оператор:</strong> коефіцієнт оцінювання/штрафу.</div>
+        
+          <div class="codebox">
+            <div class="codebar">
+              <span>Код</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="code-38-0">Копіювати</button>
+                <button type="button" class="save" data-target="code-38-0" data-title="Пріоритет довгих серій і занять для більшої кількості груп">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="code-38-0"><code>(slot) =&gt;
+{
+    return slot.LessonSeriesLength * 100
+        + slot.GroupCount * 10
+        - slot.AvailableDomains;
+}</code></pre>
+          </div>
+      </div>
+    </article></div>
+      <div class="empty" id="empty">За цими умовами нічого не знайдено.</div>
+    </div>
+
+    <div id="wizard" class="panel">
+      <div class="callout">
+        <strong>Підбери скрипт.</strong> Виберіть об’єкт і тип задачі. Підбір використовує лише приклади, наявні у зовнішньому додатку.
+      </div>
+      <div class="wizard">
+        <div class="field"><label for="wizObj">Що обмежуємо?</label><select id="wizObj"><option value="">Оберіть…</option></select></div>
+        <div class="field"><label for="wizNeed">Яка вимога?</label><select id="wizNeed" disabled><option value="">Спочатку оберіть об’єкт</option></select></div>
+        <button type="button" id="wizGo">Показати рецепт</button>
+      </div>
+      <div id="wizResult" class="wizard-result muted">Результат з’явиться тут.</div>
+    </div>
+
+    <div id="guide" class="panel">
+      <div class="callout">Скрипти AcaTime – C# lambda-вирази, що компілюються Roslyn. Автоматично доступні System, System.Linq, System.Collections.Generic та AcaTime.ScriptModels.</div>
+      <table><thead><tr><th>Тип</th><th>Сигнатура</th><th>Призначення</th><th>Клас</th></tr></thead><tbody><tr><td>−1</td><td>Func&lt;IFacultySeason, IEnumerable&lt;IScheduleSlot&gt;&gt;</td><td>Selector для типу 11</td><td>службовий</td></tr><tr><td>11</td><td>Func&lt;IScheduleSlot, bool&gt;</td><td>Фільтрація допустимих дат/пар</td><td>Hard</td></tr><tr><td>3</td><td>Func&lt;IScheduleSlot, IAssignedSlots, bool&gt;</td><td>Контекстна перевірка кандидата</td><td>Hard</td></tr><tr><td>1</td><td>Func&lt;IFacultySeason, int&gt;</td><td>Оцінювання готового варіанта</td><td>Soft score</td></tr><tr><td>2</td><td>Func&lt;IScheduleSlot, IAssignedSlots, int&gt;</td><td>Оцінювання кандидатної дати/пари</td><td>Soft heuristic</td></tr><tr><td>4</td><td>Func&lt;ISlotEstimation, int&gt;</td><td>Пріоритет заняття</td><td>Soft heuristic</td></tr></tbody></table>
+      <div class="callout"><strong>Порядок застосування.</strong> −1 + 11 скорочують домени → 4 визначає наступне заняття → 2 ранжує дату/пару → 3 дозволяє/відхиляє кандидат → 1 оцінює сформований варіант.</div>
+      <div class="callout danger"><strong>Особлива увага.</strong> Активні користувацькі скрипти типу 2 або 4 замінюють відповідну стандартну евристику AcaTime.</div>
+    </div>
+
+    <div id="changes" class="panel">
+      <div class="callout"><strong>Практичний довідник.</strong> Таблиця нижче відтворює розділ DOCX «Що саме змінює оператор у найтиповіших сценаріях».</div>
+      <table><thead><tr><th>Сценарій</th><th>Що змінити</th></tr></thead><tbody><tr><td>Викладач лише Пн–Вт</td><td>ПІБ у SelectorScript; перелік DayOfWeek.</td></tr><tr><td>Два викладачі не одночасно</td><td>ПІБ teacherA і teacherB.</td></tr><tr><td>Викладач лише після 3-ї пари</td><td>ПІБ; PairNumber.</td></tr><tr><td>Не більше 2 днів на тиждень</td><td>ПІБ; граничне число 2.</td></tr><tr><td>У групи понеділок вільний</td><td>Назва групи; DayOfWeek.Monday.</td></tr><tr><td>ОП у діапазоні дат</td><td>EducationalProgramName; beginDate/endDate.</td></tr><tr><td>1–2 курс ≤3 пар на день</td><td>CourseYearName; число 3; перевірити підгрупи.</td></tr><tr><td>4 курс лише Пн–Чт</td><td>CourseYearName; перелік дозволених днів.</td></tr><tr><td>Дисципліна у діапазоні дат</td><td>DisciplineName; beginDate/endDate.</td></tr></tbody></table>
+    </div>
+
+    <div id="limits" class="panel">
+      <div class="callout danger"><strong>Що скриптами наразі не реалізується.</strong> IScheduleSlot не містить інформації про вже призначену конкретну аудиторію, тому скриптом не можна надійно задати:</div>
+      <ul><li>аудиторія №111 недоступна у вівторок;</li><li>заняття обов’язково в аудиторії №111;</li><li>заборона конкретної аудиторії;</li><li>час переходу між корпусами;</li><li>конкретне обладнання конкретної аудиторії;</li><li>ручне закріплення заняття за приміщенням.</li></ul>
+      <div class="callout warn">Практичний наслідок. Такі вимоги можна частково моделювати типами аудиторій або контролювати після генерації.</div>
+      <h2>Типові конфлікти правил</h2>
+      <ul><li>«Без вікон» і «між заняттями хоча б одна вільна пара» – взаємно суперечливі hard rules.</li><li>«Не більше двох робочих днів» при великому навантаженні та вузькій доступності може зробити задачу нерозв’язною.</li><li>Перевагу раннім парам краще робити soft, якщо пізні пари все ж допустимі.</li><li>Кілька правил типу 11 для одного заняття застосовуються як логічне AND.</li></ul>
+    </div>
+
+    <div id="check" class="panel">
+      <div class="callout"><strong>Перед активацією нового скрипту</strong> пройдіть контрольний список.</div>
+      <div class="checklist"><label><input type="checkbox"> <span>Точні ПІБ/назви/скорочення перевірено в AcaTime.</span></label><label><input type="checkbox"> <span>Вимогу правильно класифіковано як hard або soft.</span></label><label><input type="checkbox"> <span>Правило не дублює вбудовану перевірку.</span></label><label><input type="checkbox"> <span>Скрипт компілюється.</span></label><label><input type="checkbox"> <span>Виконано тест на мінімальному сценарії.</span></label><label><input type="checkbox"> <span>Після hard rule домени не стали порожніми.</span></label><label><input type="checkbox"> <span>Після кожної логічної групи правил виконано тестову генерацію.</span></label><label><input type="checkbox"> <span>Результат перевірено в Excel.</span></label><label><input type="checkbox"> <span>Після зміни навчальних даних повторено Validate season.</span></label></div>
+      <button type="button" id="resetCheck">Скинути позначки</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const cards=[...document.querySelectorAll('.recipe')];
+const search=document.getElementById('search'), typeFilter=document.getElementById('typeFilter'), modeFilter=document.getElementById('modeFilter');
+const status=document.getElementById('status'), empty=document.getElementById('empty');
+let category='Усі', allOpen=false, operatorMode=false;
+
+function applyFilters(){
+  const term=search.value.trim().toLowerCase(), t=typeFilter.value, m=modeFilter.value;
+  let count=0;
+  cards.forEach(card=>{
+    const ok=(!term||card.dataset.search.includes(term))
+      &&(t==='Усі'||card.dataset.type===t)
+      &&(category==='Усі'||card.dataset.category===category)
+      &&(m==='all'||card.dataset.mode===m);
+    card.style.display=ok?'':'none';
+    if(ok) count++;
+  });
+  status.textContent=`Показано ${count} з ${cards.length} прикладів`;
+  empty.style.display=count?'none':'block';
+}
+[search,typeFilter,modeFilter].forEach(x=>x.addEventListener('input',applyFilters));
+
+document.querySelectorAll('.cat-btn').forEach(btn=>btn.addEventListener('click',()=>{
+  category=btn.dataset.cat;
+  document.querySelectorAll('.cat-btn').forEach(x=>x.classList.toggle('active',x===btn));
+  applyFilters();
+}));
+document.querySelector('.cat-btn[data-cat="Усі"]').classList.add('active');
+
+document.querySelectorAll('.recipe-head').forEach(btn=>btn.addEventListener('click',()=>{
+  const open=btn.getAttribute('aria-expanded')==='true';
+  btn.setAttribute('aria-expanded',String(!open));
+  btn.nextElementSibling.hidden=open;
+}));
+
+document.getElementById('expandAll').addEventListener('click',e=>{
+  allOpen=!allOpen; e.currentTarget.textContent=allOpen?'Згорнути все':'Розгорнути все';
+  cards.filter(c=>c.style.display!=='none').forEach(c=>{
+    const h=c.querySelector('.recipe-head'); h.setAttribute('aria-expanded',String(allOpen)); h.nextElementSibling.hidden=!allOpen;
+  });
+});
+
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===btn));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===btn.dataset.panel));
+}));
+
+async function copyText(text,btn){
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true}catch(e){}
+  if(!ok){
+    const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); try{ok=document.execCommand('copy')}catch(e){} ta.remove();
+  }
+  const old=btn.textContent; btn.textContent=ok?'Скопійовано':'Виділіть вручну'; setTimeout(()=>btn.textContent=old,1400);
+}
+document.querySelectorAll('.copy').forEach(btn=>btn.addEventListener('click',()=>copyText(document.getElementById(btn.dataset.target).innerText,btn)));
+document.querySelectorAll('.save').forEach(btn=>btn.addEventListener('click',()=>{
+  const txt=document.getElementById(btn.dataset.target).innerText, blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(btn.dataset.title||'acatime-script').replace(/[\\/:*?"<>|]+/g,'_')+'.txt'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}));
+
+document.getElementById('operatorMode').addEventListener('click',e=>{
+  operatorMode=!operatorMode; document.body.classList.toggle('operator-mode',operatorMode);
+  e.currentTarget.textContent=operatorMode?'Показати повний опис':'Лише що змінює оператор';
+});
+
+// wizard
+const wizardData={"Викладач": ["Доступність за днями/парами", "Не більше N пар на день", "Без вікон", "Не більше N робочих днів", "Мінімальна перерва", "Не одночасно з іншим викладачем", "Перевага суміжним заняттям"], "Група/курс": ["Вільний день", "Дозволені дні курсу", "Не більше N пар на день", "Без вікон", "Уникнення перевантажених днів"], "ОП/дисципліна": ["Діапазон дат ОП", "Діапазон дат дисципліни", "Дві дисципліни не одночасно", "Не більше однієї лекції дисципліни на день"], "Тип заняття": ["Обмеження для типу заняття", "Консультації наприкінці семестру"], "Якість/евристика": ["Штраф за вікна", "Штраф за пізні пари", "Штраф за п’ятницю", "Перевага раннім парам", "Пріоритет малого домену", "Пріоритет довгих серій"]}, wizardMap={"Доступність за днями/парами": "Доступність викладача за днями та парами", "Не більше N пар на день": "Не більше N пар викладача на день", "Без вікон": "Відсутність вікон у викладача", "Не більше N робочих днів": "Не більше N робочих днів викладача на тиждень", "Мінімальна перерва": "Мінімальна перерва між заняттями викладача", "Не одночасно з іншим викладачем": "Два викладачі не працюють одночасно", "Перевага суміжним заняттям": "Перевага суміжним заняттям викладача", "Вільний день": "Вільний день для групи", "Дозволені дні курсу": "Дозволені дні для курсу", "Без вікон групи": "Відсутність вікон у групи", "Уникнення перевантажених днів": "Уникнення перевантажених днів групи", "Діапазон дат ОП": "Діапазон навчання освітньої програми", "Діапазон дат дисципліни": "Діапазон дат для дисципліни", "Дві дисципліни не одночасно": "Дві дисципліни не проводяться одночасно", "Не більше однієї лекції дисципліни на день": "Не більше однієї лекції дисципліни на день", "Обмеження для типу заняття": "Обмеження для типу заняття", "Консультації наприкінці семестру": "Консультації лише наприкінці семестру", "Штраф за вікна": "Штраф за вікна у викладачів", "Штраф за пізні пари": "Штраф за 5-ту та наступні пари", "Штраф за п’ятницю": "Штраф за заняття у п’ятницю", "Перевага раннім парам": "Перевага раннім парам", "Пріоритет малого домену": "Пріоритет занять із малим доменом", "Пріоритет довгих серій": "Пріоритет довгих серій і занять для більшої кількості груп"};
+const wizObj=document.getElementById('wizObj'), wizNeed=document.getElementById('wizNeed'), wizResult=document.getElementById('wizResult');
+Object.keys(wizardData).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;wizObj.appendChild(o);});
+wizObj.addEventListener('change',()=>{
+  wizNeed.innerHTML='<option value="">Оберіть вимогу…</option>'; wizNeed.disabled=!wizObj.value;
+  (wizardData[wizObj.value]||[]).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;wizNeed.appendChild(o);});
+});
+document.getElementById('wizGo').addEventListener('click',()=>{
+  const need=wizNeed.value;
+  if(!need){wizResult.textContent='Оберіть вимогу.';return;}
+  const target=wizardMap[need]||need;
+  const card=cards.find(c=>c.querySelector('.title').textContent.includes(target));
+  if(!card){wizResult.textContent='Для цього формулювання у документі немає окремого готового рецепта.';return;}
+  document.querySelector('.tab[data-panel="library"]').click();
+  search.value=''; typeFilter.value='Усі'; modeFilter.value='all'; category='Усі'; document.querySelectorAll('.cat-btn').forEach(x=>x.classList.toggle('active',x.dataset.cat==='Усі')); applyFilters();
+  const head=card.querySelector('.recipe-head'); head.setAttribute('aria-expanded','true'); head.nextElementSibling.hidden=false;
+  card.scrollIntoView({behavior:'smooth',block:'center'});
+  card.style.outline='3px solid rgba(47,117,181,.30)'; setTimeout(()=>card.style.outline='',1800);
+});
+
+document.getElementById('resetCheck').addEventListener('click',()=>document.querySelectorAll('.checklist input').forEach(x=>x.checked=false));
+applyFilters();
+</script>
+</body>
+</html>
