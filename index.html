@@ -30,13 +30,20 @@ table{width:100%;border-collapse:collapse;background:#fff;margin:10px 0} th,td{b
 #operatorModeBanner{display:none} body.operator-mode #operatorModeBanner{display:block} body.operator-mode .recipe-body p:not(.operator-hints),body.operator-mode .codebox{display:none}
 @media(max-width:900px){.toolbar{grid-template-columns:1fr 1fr} main{grid-template-columns:1fr} aside{position:static;max-height:none} .stats{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.toolbar,.wizard{grid-template-columns:1fr} .recipe-head{grid-template-columns:1fr 24px} .pills{grid-column:1/-1;justify-content:flex-start}}
+
+.selector-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.selector-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px}
+.selector-card h3{font-size:16px;margin:0 0 6px}
+.selector-card p{margin:4px 0 8px;color:var(--muted)}
+@media(max-width:760px){.selector-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
     <h1>AcaTime — інтерактивна бібліотека скриптових обмежень</h1>
-    <div class="subtitle">Повний електронний додаток: 24 детальні рецепти + 15 швидких варіантів, пояснення, фільтри, копіювання коду та навігація.</div>
+    <div class="subtitle">Повний електронний додаток: 24 детальні рецепти + 15 швидких варіантів + окрема бібліотека SelectorScript для відбору занять, пояснення, фільтри, копіювання коду та навігація.</div>
     <div class="toolbar">
       <input id="search" type="search" placeholder="Пошук: викладач, група, вікна, п’ятниця, консультації…">
       <select id="typeFilter"><option value="Усі">Усі типи</option><option value="1">Тип 1</option><option value="11">Тип 11</option><option value="2">Тип 2</option><option value="3">Тип 3</option><option value="4">Тип 4</option></select>
@@ -46,6 +53,7 @@ table{width:100%;border-collapse:collapse;background:#fff;margin:10px 0} th,td{b
     <div class="tabs">
       <button class="tab active" data-panel="library" type="button">Бібліотека</button>
       <button class="tab" data-panel="wizard" type="button">Підбери скрипт</button>
+      <button class="tab" data-panel="selectors" type="button">Відбір занять</button>
       <button class="tab" data-panel="guide" type="button">Типи та порядок</button>
       <button class="tab" data-panel="changes" type="button">Що змінює оператор</button>
       <button class="tab" data-panel="limits" type="button">Обмеження</button>
@@ -1724,6 +1732,275 @@ slot.Date.Date &gt;= new DateTime(2026, 10, 12)
         <button type="button" id="wizGo">Показати рецепт</button>
       </div>
       <div id="wizResult" class="wizard-result muted">Результат з’явиться тут.</div>
+    </div>
+
+
+    <div id="selectors" class="panel">
+      <div class="callout">
+        <strong>Відбір занять (SelectorScript, тип −1).</strong>
+        SelectorScript визначає, <em>до яких саме навчальних подій</em> буде застосовано правило типу 11.
+        Спочатку відбираємо заняття, а потім MainScript визначає допустимі для них дати та/або пари.
+      </div>
+      <div class="callout warn">
+        <strong>Приклад логіки:</strong> «лабораторні заняття — лише на 2–4 парах» =
+        SelectorScript відбирає лабораторні заняття + MainScript дозволяє PairNumber 2–4.
+        Сам MainScript не знає, що йдеться саме про лабораторні заняття.
+      </div>
+      <div class="callout ok">
+        <strong>Практичний принцип:</strong> один SelectorScript можна поєднувати з різними MainScript, а той самий MainScript — з різними SelectorScript.
+        Це дає змогу будувати багато правил із невеликого набору типових відборів.
+      </div>
+      <div class="selector-grid">
+        <article class="selector-card">
+          <h3>Викладач за ПІБ</h3>
+          <p>Відбирає всі заняття конкретного викладача.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-0">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-0" data-title="Викладач за ПІБ">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-0"><code>(faculty) =&gt;
+{
+    const string teacherName = &quot;Іваненко Іван Іванович&quot;;
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Teacher != null
+            &amp;&amp; gs.Teacher.Name == teacherName)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Кілька викладачів</h3>
+          <p>Відбирає заняття будь-кого з указаних викладачів.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-1">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-1" data-title="Кілька викладачів">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-1"><code>(faculty) =&gt;
+{
+    var teacherNames = new[]
+    {
+        &quot;Іваненко Іван Іванович&quot;,
+        &quot;Петренко Петро Петрович&quot;
+    };
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Teacher != null
+            &amp;&amp; teacherNames.Contains(gs.Teacher.Name))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Академічна група</h3>
+          <p>Відбирає всі заняття визначеної групи.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-2">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-2" data-title="Академічна група">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-2"><code>(faculty) =&gt;
+{
+    const string groupName = &quot;К12&quot;;
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Groups.Any(group =&gt;
+                group.Name == groupName))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Кілька академічних груп</h3>
+          <p>Відбирає заняття, у яких бере участь хоча б одна з указаних груп.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-3">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-3" data-title="Кілька академічних груп">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-3"><code>(faculty) =&gt;
+{
+    var groupNames = new[] { &quot;К12&quot;, &quot;К13&quot;, &quot;К14&quot; };
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Groups.Any(group =&gt;
+                groupNames.Contains(group.Name)))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Курс навчання</h3>
+          <p>Відбирає заняття всіх груп певного курсу.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-4">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-4" data-title="Курс навчання">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-4"><code>(faculty) =&gt;
+{
+    const string courseName = &quot;4 курс&quot;;
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Groups.Any(group =&gt;
+                group.CourseYearName == courseName))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Дисципліна</h3>
+          <p>Відбирає всі заняття конкретної дисципліни.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-5">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-5" data-title="Дисципліна">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-5"><code>(faculty) =&gt;
+{
+    const string disciplineName = &quot;Тестова дисципліна&quot;;
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.DisciplineName == disciplineName)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Освітня програма</h3>
+          <p>Відбирає заняття груп, що належать до визначеної освітньої програми.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-6">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-6" data-title="Освітня програма">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-6"><code>(faculty) =&gt;
+{
+    const string programName = &quot;Назва освітньої програми&quot;;
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Groups.Any(group =&gt;
+                group.EducationalProgramName == programName))
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Тип заняття</h3>
+          <p>Відбирає, наприклад, лише лекції або лише лабораторні заняття.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-7">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-7" data-title="Тип заняття">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-7"><code>(faculty) =&gt;
+{
+    const string typeShortName = &quot;лаб.&quot;;
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.SubjectTypeShortName == typeShortName)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Консультації</h3>
+          <p>Спеціальний готовий варіант відбору консультацій.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-8">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-8" data-title="Консультації">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-8"><code>(faculty) =&gt;
+{
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.SubjectTypeShortName == &quot;конс.&quot;)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="selector-card">
+          <h3>Комбінований відбір: дисципліна + тип заняття</h3>
+          <p>Приклад складнішого відбору: лише лабораторні заняття конкретної дисципліни.</p>
+          <div class="operator-hints"><strong>Що змінює оператор:</strong> шаблонні значення у коді — ПІБ, назву групи, курсу, дисципліни, ОП або скорочення типу заняття.</div>
+          <div class="codebox">
+            <div class="codebar">
+              <span>SelectorScript (тип −1)</span>
+              <div class="actions">
+                <button type="button" class="copy" data-target="selector-code-9">Копіювати</button>
+                <button type="button" class="save" data-target="selector-code-9" data-title="Комбінований відбір: дисципліна + тип заняття">Зберегти .txt</button>
+              </div>
+            </div>
+            <pre id="selector-code-9"><code>(faculty) =&gt;
+{
+    const string disciplineName = &quot;Тестова дисципліна&quot;;
+    const string typeShortName = &quot;лаб.&quot;;
+
+    return faculty.GroupSubjects
+        .Where(gs =&gt;
+            gs.Subject.DisciplineName == disciplineName
+            &amp;&amp; gs.Subject.SubjectTypeShortName == typeShortName)
+        .SelectMany(gs =&gt; gs.ScheduleSlots);
+}</code></pre>
+          </div>
+        </article>
+</div>
     </div>
 
     <div id="guide" class="panel">
